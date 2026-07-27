@@ -4,8 +4,7 @@ A Java model of a health service's same-day appointment system. The project has
 no user interface: `AssignmentOne.main` runs a scripted simulation that creates
 objects, exercises their behaviour, and prints the results to the console.
 
-> Rename this project folder and the final ZIP to `A1-<yourMySCUusername>`
-> before submitting.
+
 
 ## How to run
 
