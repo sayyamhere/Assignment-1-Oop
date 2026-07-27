@@ -23,7 +23,30 @@ java -cp out AppointmentSystemTest
 ```
 
 Verified on JDK 21: compiles with `-Xlint:all` and no warnings, the
-demonstration produces 420 lines of output, and all 36 checks pass.
+demonstration runs end to end, and all 50 checks pass.
+
+## Concepts used
+
+Everything here comes from Modules 1-3. The solution deliberately contains no
+`throw` statements, lambdas, streams, anonymous inner classes or custom
+interfaces, because none of those appear in the unit notes.
+
+| Concept | Module | Where |
+| --- | --- | --- |
+| Arrays | 1 | `VALID_DAYS`, `workDays`, the `HealthProfessional[]` in `main` |
+| Loops and `if` | 1 | Validation methods, filtering, slot generation |
+| Static methods and constants | 1, 2 | `isValid...` validators, `DEFAULT_WORK_DAYS`, the appointment counter |
+| `ArrayList` | 2 | The appointment collection and every filter result |
+| `Comparable` / `Collections.sort` | 2 | `Appointment.compareTo`, `sortAppointments` |
+| Encapsulation | 2 | `private final` fields, getters, defensive copies |
+| Inheritance and `super` | 2, 3 | The four roles extending `HealthProfessional` |
+| Composition (has-a) | 2 | `Appointment` holding a `Patient` and a professional |
+| Polymorphism | 2, 3 | One `HealthProfessional[]` processed by one loop |
+| Abstract classes | 2, 3 | `HealthProfessional` and its abstract methods |
+| `equals` / `hashCode` | 3 | ID-based equality on `HealthProfessional` |
+| Constructor overloading with `this(...)` | 3 | Every professional class |
+| `toString()` with `super.toString()` | 3 | Every subclass |
+| Javadoc | 3 | Throughout |
 
 ## Class design
 
@@ -52,9 +75,26 @@ compiler prevents `new HealthProfessional(...)`, and the abstract methods
 own role name and behaviour.
 
 **All fields are `private final`.** Nothing outside a class can reach in and
-change it, and once an object is built it cannot be moved into an invalid state.
-Validation happens in the constructor, so an invalid object is never created in
-the first place rather than being created and repaired later.
+change it, and because there are no setters, an object cannot be moved into an
+invalid state after it is built.
+
+**Validation uses `public static boolean isValid...` methods, not exceptions.**
+Each class publishes the rules for its own data: `Patient.isValidMobilePhone`,
+`Appointment.isValidTime`, `HealthProfessional.isValidWorkDays`, and so on.
+`AppointmentManager.addAppointment` calls these before it constructs anything,
+so an appointment can never be created from incomplete or invalid details, and
+each failure gets its own `WARNING` message. Constructors fall back to a
+documented stand-in value rather than crashing, so the program always keeps
+running. This keeps the whole solution inside the concepts taught in Modules
+1-3, which contain no `throw` statements.
+
+**Composition as well as inheritance.** The two relationships are used
+deliberately: `Nurse is-a HealthProfessional` (inheritance), while
+`Appointment has-a Patient` and `has-a HealthProfessional` (composition). An
+appointment is not a kind of patient, it owns one. `Appointment.toString()`
+delegates to `Patient.toString()` and to the professional's `toString()` rather
+than reformatting their details, which is the same delegation chain used in the
+Module 2 bank activity.
 
 **`getWorkDays()` returns a clone.** Returning the internal array directly would
 let a caller write `professional.getWorkDays()[0] = "Sunday"` and silently
