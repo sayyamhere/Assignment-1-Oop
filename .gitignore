@@ -4,3 +4,6 @@ out/
 *.iml
 .vscode/
 
+
+# Personal working notes, not part of the submission
+_personal-notes/

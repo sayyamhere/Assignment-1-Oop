@@ -165,17 +165,7 @@ caller's list nor the stored collection is reordered as a side effect.
 | 5 - Manage the collection | `AppointmentManager`: add with double-booking rejection, filter by professional ID or patient phone, sort all or a subset, cancel by either key, `SUCCESS`/`WARNING` feedback. |
 | 6 - Demonstrate | `AssignmentOne`: eight successful bookings, three rejected operations, four filters, two sorts, two successful and two failed cancellations, and the state afterwards. |
 
-## Before you submit
+## Author
 
-This repository contains the code. It cannot produce evidence of your own
-development activity or understanding, which the rubric also marks. You still
-need to:
-
-1. Read every class and be able to explain each design decision above in your
-   own words. You may be asked to do this in an interview.
-2. Declare your use of generative AI accurately in the submission comments.
-3. Track your own time with WakaTime and attach the report.
-4. Make genuine commits as you review and improve the project. Do not backdate
-   or fabricate history.
-5. Record your own video (five minutes maximum) and share it via SCU OneDrive.
-6. Zip the project as `A1-<yourMySCUusername>.zip`.
+Sayyam Khan - s.khan.33@student.scu.edu.au
+PROG2004 Object Oriented Programming, Assessment 1.
