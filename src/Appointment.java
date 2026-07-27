@@ -9,24 +9,27 @@ public class Appointment implements Comparable<Appointment> {
      */
     private static int appointmentsCreated = 0;
 
+    /** Returned by timeToMinutes when the text is not a real clock time. */
+    public static final int INVALID_TIME = -1;
+
     private final String reference;
     private final Patient patient;
     private final HealthProfessional professional;
     private final int timeInMinutes;
 
+    /**
+     * Creates an appointment. Callers check the details first with
+     * {@link #isValidTime(String)} and the Patient validators, which is what
+     * AppointmentManager does before it ever calls this constructor.
+     *
+     * @param patient the patient being seen
+     * @param professional any type of health professional
+     * @param time the slot in HH:mm form
+     */
     public Appointment(Patient patient, HealthProfessional professional, String time) {
-        if (patient == null) {
-            throw new IllegalArgumentException("Patient is required.");
-        }
-        if (professional == null) {
-            throw new IllegalArgumentException("Health professional is required.");
-        }
-
-        // parseTime is called before the counter changes so that a rejected
-        // time does not consume a reference number.
-        this.timeInMinutes = parseTime(time);
         this.patient = patient;
         this.professional = professional;
+        this.timeInMinutes = timeToMinutes(time);
 
         appointmentsCreated++;
         this.reference = "APT-" + appointmentsCreated;
@@ -65,23 +68,36 @@ public class Appointment implements Comparable<Appointment> {
         return timeInMinutes;
     }
 
-    private int parseTime(String time) {
+    /**
+     * Converts an HH:mm string into minutes since midnight, or returns
+     * INVALID_TIME if the text is not a real clock time. Storing the time as a
+     * single number is what lets compareTo order appointments correctly.
+     *
+     * @param time the text to convert
+     * @return minutes since midnight, or INVALID_TIME
+     */
+    public static int timeToMinutes(String time) {
         if (time == null || time.length() != 5 || time.charAt(2) != ':') {
-            throw new IllegalArgumentException("Appointment time must use HH:mm format.");
+            return INVALID_TIME;
         }
 
         for (int index = 0; index < time.length(); index++) {
             if (index != 2 && !Character.isDigit(time.charAt(index))) {
-                throw new IllegalArgumentException("Appointment time must use HH:mm format.");
+                return INVALID_TIME;
             }
         }
 
         int hours = Integer.parseInt(time.substring(0, 2));
         int minutes = Integer.parseInt(time.substring(3, 5));
         if (hours > 23 || minutes > 59) {
-            throw new IllegalArgumentException("Appointment time is not a valid clock time.");
+            return INVALID_TIME;
         }
         return hours * 60 + minutes;
+    }
+
+    /** True when the text is a real clock time in HH:mm form. */
+    public static boolean isValidTime(String time) {
+        return timeToMinutes(time) != INVALID_TIME;
     }
 
     private String twoDigits(int value) {
@@ -91,11 +107,13 @@ public class Appointment implements Comparable<Appointment> {
         return String.valueOf(value);
     }
 
+    /**
+     * Orders appointments from earliest to latest. Because the time is held as
+     * a single number, this is a plain integer comparison. Collections.sort
+     * uses this method to sort any list of appointments.
+     */
     @Override
     public int compareTo(Appointment otherAppointment) {
-        if (otherAppointment == null) {
-            throw new IllegalArgumentException("Cannot compare with a null appointment.");
-        }
         return timeInMinutes - otherAppointment.timeInMinutes;
     }
 

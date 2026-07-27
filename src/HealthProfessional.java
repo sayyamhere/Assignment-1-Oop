@@ -17,6 +17,10 @@ public abstract class HealthProfessional {
             "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"
     };
 
+    /** Stand-in values used when a caller supplies details that fail validation. */
+    private static final int UNKNOWN_ID = 0;
+    private static final String UNKNOWN_NAME = "Unknown";
+
     private final int id;
     private final String name;
     private final String[] workDays;
@@ -24,18 +28,19 @@ public abstract class HealthProfessional {
     /**
      * Creates a professional who works on the supplied days.
      *
+     * Callers should check the details first with {@link #isValidId(int)},
+     * {@link #isValidName(String)} and {@link #isValidWorkDays(String[])}.
+     * Anything invalid is replaced by a safe default so that a professional
+     * object is always complete and consistent.
+     *
      * @param id positive, numeric professional identifier
      * @param name professional's full name
      * @param workDays one or more valid weekday names
      */
     public HealthProfessional(int id, String name, String[] workDays) {
-        if (id <= 0) {
-            throw new IllegalArgumentException("Professional ID must be a positive number.");
-        }
-
-        this.id = id;
-        this.name = requireText(name, "Professional name");
-        this.workDays = validateAndCopyWorkDays(workDays);
+        this.id = isValidId(id) ? id : UNKNOWN_ID;
+        this.name = isValidName(name) ? name.trim() : UNKNOWN_NAME;
+        this.workDays = copyWorkDays(workDays);
     }
 
     /**
@@ -87,43 +92,81 @@ public abstract class HealthProfessional {
         return getProfessionalType() + " " + name + " (ID " + id + ")";
     }
 
-    protected static String requireText(String value, String fieldName) {
-        if (value == null || value.trim().isEmpty()) {
-            throw new IllegalArgumentException(fieldName + " is required.");
-        }
-        return value.trim();
+    /** True when the supplied text is present and not just blank space. */
+    public static boolean isValidText(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
-    private String[] validateAndCopyWorkDays(String[] suppliedDays) {
-        if (suppliedDays == null || suppliedDays.length == 0) {
-            throw new IllegalArgumentException("At least one work day is required.");
-        }
-
-        String[] checkedDays = new String[suppliedDays.length];
-        for (int index = 0; index < suppliedDays.length; index++) {
-            String canonicalDay = canonicalDay(suppliedDays[index]);
-
-            for (int earlier = 0; earlier < index; earlier++) {
-                if (checkedDays[earlier].equals(canonicalDay)) {
-                    throw new IllegalArgumentException("Work days must not contain duplicates.");
-                }
-            }
-
-            checkedDays[index] = canonicalDay;
-        }
-        return checkedDays;
+    /** Professional IDs are numbers only and must be positive. */
+    public static boolean isValidId(int id) {
+        return id > 0;
     }
 
-    private String canonicalDay(String day) {
-        String checkedDay = requireText(day, "Work day");
+    public static boolean isValidName(String name) {
+        return isValidText(name);
+    }
+
+    /** True when the supplied day matches one of the seven weekday names. */
+    public static boolean isValidDay(String day) {
+        if (!isValidText(day)) {
+            return false;
+        }
 
         for (String validDay : VALID_DAYS) {
-            if (validDay.equalsIgnoreCase(checkedDay)) {
+            if (validDay.equalsIgnoreCase(day.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * True when the array holds at least one day, every entry names a real
+     * weekday, and no day is listed twice.
+     */
+    public static boolean isValidWorkDays(String[] days) {
+        if (days == null || days.length == 0) {
+            return false;
+        }
+
+        for (int index = 0; index < days.length; index++) {
+            if (!isValidDay(days[index])) {
+                return false;
+            }
+
+            for (int earlier = 0; earlier < index; earlier++) {
+                if (canonicalDay(days[earlier]).equals(canonicalDay(days[index]))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Copies the supplied days into the object, converting each to its
+     * standard spelling. Invalid input falls back to the default roster so
+     * the object always holds a usable set of days.
+     */
+    private String[] copyWorkDays(String[] suppliedDays) {
+        String[] daysToUse = isValidWorkDays(suppliedDays)
+                ? suppliedDays : DEFAULT_WORK_DAYS;
+
+        String[] copiedDays = new String[daysToUse.length];
+        for (int index = 0; index < daysToUse.length; index++) {
+            copiedDays[index] = canonicalDay(daysToUse[index]);
+        }
+        return copiedDays;
+    }
+
+    /** Returns the standard spelling of a day, for example "monday" to "Monday". */
+    private static String canonicalDay(String day) {
+        for (String validDay : VALID_DAYS) {
+            if (validDay.equalsIgnoreCase(day.trim())) {
                 return validDay;
             }
         }
-
-        throw new IllegalArgumentException("Invalid work day: " + checkedDay);
+        return day.trim();
     }
 
     private String workDaysAsText() {

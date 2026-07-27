@@ -3,6 +3,11 @@ import java.util.Collections;
 
 /** Owns the clinic schedule and all operations on the appointment collection. */
 public class AppointmentManager {
+    /** The schedule required by the brief: 08:00-16:00 in 30-minute intervals. */
+    private static final int DEFAULT_OPENING_HOUR = 8;
+    private static final int DEFAULT_CLOSING_HOUR = 16;
+    private static final int DEFAULT_SLOT_MINUTES = 30;
+
     private final ArrayList<Appointment> appointments;
     private final ArrayList<String> validTimeSlots;
     private final int openingHour;
@@ -11,20 +16,26 @@ public class AppointmentManager {
 
     /** Creates the required 08:00-16:00 schedule with 30-minute slots. */
     public AppointmentManager() {
-        this(8, 16, 30);
+        this(DEFAULT_OPENING_HOUR, DEFAULT_CLOSING_HOUR, DEFAULT_SLOT_MINUTES);
+    }
+
+    /** True when the three schedule settings describe a workable clinic day. */
+    public static boolean isValidSchedule(int openingHour, int closingHour,
+            int slotLengthMinutes) {
+        return openingHour >= 0 && openingHour <= 23
+                && closingHour >= 0 && closingHour <= 23
+                && openingHour < closingHour
+                && slotLengthMinutes > 0 && slotLengthMinutes <= 60;
     }
 
     /**
      * Allows the fixed clinic schedule to be changed without changing booking logic.
      */
     public AppointmentManager(int openingHour, int closingHour, int slotLengthMinutes) {
-        if (openingHour < 0 || openingHour > 23
-                || closingHour < 0 || closingHour > 23
-                || openingHour >= closingHour) {
-            throw new IllegalArgumentException("Clinic opening and closing hours are invalid.");
-        }
-        if (slotLengthMinutes <= 0 || slotLengthMinutes > 60) {
-            throw new IllegalArgumentException("Slot length must be between 1 and 60 minutes.");
+        if (!isValidSchedule(openingHour, closingHour, slotLengthMinutes)) {
+            openingHour = DEFAULT_OPENING_HOUR;
+            closingHour = DEFAULT_CLOSING_HOUR;
+            slotLengthMinutes = DEFAULT_SLOT_MINUTES;
         }
 
         this.openingHour = openingHour;
@@ -53,16 +64,35 @@ public class AppointmentManager {
     }
 
     /**
-     * Creates and adds an appointment while converting invalid input into feedback.
+     * Checks every detail before an Appointment object is created, so an
+     * appointment can never exist in an incomplete or invalid state. Each
+     * problem is reported back to the caller as a warning message.
+     *
+     * @param patientName the patient's name
+     * @param patientPhone the patient's mobile number, digits only
+     * @param professional any type of health professional
+     * @param time the requested slot in HH:mm form
+     * @return a SUCCESS or WARNING message describing the outcome
      */
     public String addAppointment(String patientName, String patientPhone,
             HealthProfessional professional, String time) {
-        try {
-            return addAppointment(
-                    new Appointment(patientName, patientPhone, professional, time));
-        } catch (IllegalArgumentException exception) {
-            return "WARNING: Appointment was not added. " + exception.getMessage();
+        if (professional == null) {
+            return "WARNING: Appointment was not added. A health professional is required.";
         }
+        if (!Patient.isValidName(patientName)) {
+            return "WARNING: Appointment was not added. A patient name is required.";
+        }
+        if (!Patient.isValidMobilePhone(patientPhone)) {
+            return "WARNING: Appointment was not added. The mobile number must be "
+                    + "8 to 15 digits, digits only.";
+        }
+        if (!Appointment.isValidTime(time)) {
+            return "WARNING: Appointment was not added. The time must be a real "
+                    + "clock time in HH:mm format.";
+        }
+
+        return addAppointment(
+                new Appointment(patientName, patientPhone, professional, time));
     }
 
     public ArrayList<Appointment> getAllAppointments() {

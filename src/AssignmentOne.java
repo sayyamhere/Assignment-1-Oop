@@ -82,12 +82,34 @@ public class AssignmentOne {
                 "Chloe Walker", "0478901234", dietitianTwo, "08:00"));
 
         printSubheading("Rejected operations (error cases)");
+        // Double-booking the same professional in a slot they already hold.
         printResult(manager.addAppointment(
                 "Mia Hall", "0489012345", gpOne, "09:00"));
+        // A time that is not one of the clinic's fixed slots.
         printResult(manager.addAppointment(
                 "Mason Allen", "0490123456", gpThree, "08:15"));
+        // A time that is not a real clock time at all.
         printResult(manager.addAppointment(
-                "", "not-a-number", gpThree, "10:00"));
+                "Ruby Scott", "0401234567", gpThree, "25:99"));
+        // Missing patient name.
+        printResult(manager.addAppointment(
+                "", "0412000000", gpThree, "10:00"));
+        // A phone number that is not digits only.
+        printResult(manager.addAppointment(
+                "Ethan Green", "not-a-number", gpThree, "10:00"));
+        // No health professional chosen.
+        printResult(manager.addAppointment(
+                "Zoe Baker", "0402345678", null, "10:00"));
+
+        printSubheading("Checking details before booking");
+        System.out.println("Is \"0412345678\" a valid mobile number? "
+                + Patient.isValidMobilePhone("0412345678"));
+        System.out.println("Is \"12ab\" a valid mobile number? "
+                + Patient.isValidMobilePhone("12ab"));
+        System.out.println("Is \"08:30\" a valid time? "
+                + Appointment.isValidTime("08:30"));
+        System.out.println("Is \"25:99\" a valid time? "
+                + Appointment.isValidTime("25:99"));
 
         printAppointments("All appointments (in insertion order)",
                 manager.getAllAppointments());

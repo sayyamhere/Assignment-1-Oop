@@ -1,15 +1,19 @@
 /** A dietitian who provides nutrition advice in a particular focus area. */
 public class Dietitian extends HealthProfessional {
+    /** Used when the caller does not nominate a focus area. */
+    private static final String GENERAL_FOCUS = "General nutrition";
+
     private final String focusArea;
     private final boolean offersTelehealth;
 
     public Dietitian(int id, String name, String[] workDays,
             String focusArea, boolean offersTelehealth) {
         super(id, name, workDays);
-        this.focusArea = requireText(focusArea, "Focus area");
+        this.focusArea = isValidText(focusArea) ? focusArea.trim() : GENERAL_FOCUS;
         this.offersTelehealth = offersTelehealth;
     }
 
+    /** Overloaded constructor: the dietitian sees patients in person only. */
     public Dietitian(int id, String name, String[] workDays, String focusArea) {
         this(id, name, workDays, focusArea, false);
     }
@@ -23,8 +27,11 @@ public class Dietitian extends HealthProfessional {
     }
 
     public String createMealPlan(String patientName) {
+        if (!isValidText(patientName)) {
+            return "WARNING: a patient name is required to create a meal plan.";
+        }
         return getName() + " creates a " + focusArea.toLowerCase()
-                + " meal plan for " + requireText(patientName, "Patient name") + ".";
+                + " meal plan for " + patientName.trim() + ".";
     }
 
     @Override

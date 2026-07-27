@@ -1,17 +1,24 @@
 /** A doctor who practises in a specific medical specialty. */
 public class Specialist extends HealthProfessional {
+    /** Used when the caller does not nominate a unit or a specialty. */
+    private static final String DEFAULT_UNIT = "Outpatient Unit";
+    private static final String UNKNOWN_SPECIALTY = "General";
+
     private final String specialty;
     private final String hospitalUnit;
 
     public Specialist(int id, String name, String[] workDays,
             String specialty, String hospitalUnit) {
         super(id, name, workDays);
-        this.specialty = requireText(specialty, "Specialty");
-        this.hospitalUnit = requireText(hospitalUnit, "Hospital unit");
+        this.specialty = isValidText(specialty)
+                ? specialty.trim() : UNKNOWN_SPECIALTY;
+        this.hospitalUnit = isValidText(hospitalUnit)
+                ? hospitalUnit.trim() : DEFAULT_UNIT;
     }
 
+    /** Overloaded constructor: the specialist works in the outpatient unit. */
     public Specialist(int id, String name, String[] workDays, String specialty) {
-        this(id, name, workDays, specialty, "Outpatient Unit");
+        this(id, name, workDays, specialty, DEFAULT_UNIT);
     }
 
     public String getSpecialty() {
@@ -23,8 +30,11 @@ public class Specialist extends HealthProfessional {
     }
 
     public String reviewReferral(String referralReason) {
+        if (!isValidText(referralReason)) {
+            return "WARNING: a referral reason is required for a review.";
+        }
         return getName() + " reviews a " + specialty.toLowerCase()
-                + " referral for " + requireText(referralReason, "Referral reason") + ".";
+                + " referral for " + referralReason.trim() + ".";
     }
 
     @Override

@@ -4,8 +4,8 @@ import java.util.ArrayList;
  * A small self-contained check suite for the appointment system.
  *
  * No external testing library is used, and the class deliberately sticks to
- * plain classes, methods, loops and try/catch so that it relies only on the
- * concepts covered in Modules 1-3. Run it with:
+ * plain classes, static methods, loops and if statements so that it relies
+ * only on the concepts covered in Modules 1-3. Run it with:
  *
  *     java -cp out AppointmentSystemTest
  */
@@ -42,36 +42,34 @@ public class AppointmentSystemTest {
     }
 
     private static void testProfessionalValidation() {
-        try {
-            makeGp(0, "Dr Invalid");
-            check("rejects a non-positive professional ID", false);
-        } catch (IllegalArgumentException exception) {
-            check("rejects a non-positive professional ID", true);
-        }
+        check("rejects a non-positive professional ID",
+                !HealthProfessional.isValidId(0)
+                        && !HealthProfessional.isValidId(-5));
+        check("accepts a positive professional ID",
+                HealthProfessional.isValidId(1001));
+        check("rejects a blank professional name",
+                !HealthProfessional.isValidName("   ")
+                        && !HealthProfessional.isValidName(null));
+        check("rejects a duplicate work day",
+                !HealthProfessional.isValidWorkDays(
+                        new String[] {"Monday", "monday"}));
+        check("rejects an invalid work day name",
+                !HealthProfessional.isValidWorkDays(new String[] {"Someday"}));
+        check("rejects an empty work day list",
+                !HealthProfessional.isValidWorkDays(new String[] {}));
+        check("accepts a valid work day list",
+                HealthProfessional.isValidWorkDays(
+                        new String[] {"Monday", "Wednesday", "Friday"}));
 
-        try {
-            new GeneralPractitioner(1001, "Dr Invalid",
-                    new String[] {"Monday", "monday"}, "Room 1");
-            check("rejects a duplicate work day", false);
-        } catch (IllegalArgumentException exception) {
-            check("rejects a duplicate work day", true);
-        }
-
-        try {
-            new GeneralPractitioner(1001, "Dr Invalid",
-                    new String[] {"Someday"}, "Room 1");
-            check("rejects an invalid work day name", false);
-        } catch (IllegalArgumentException exception) {
-            check("rejects an invalid work day name", true);
-        }
-
-        try {
-            new GeneralPractitioner(1001, "   ",
-                    new String[] {"Monday"}, "Room 1");
-            check("rejects a blank professional name", false);
-        } catch (IllegalArgumentException exception) {
-            check("rejects a blank professional name", true);
-        }
+        // Invalid details fall back to a safe value rather than crashing.
+        GeneralPractitioner fallback = new GeneralPractitioner(
+                1001, "   ", new String[] {"Someday"}, "  ");
+        check("a blank name falls back to a stand-in",
+                fallback.getName().equals("Unknown"));
+        check("invalid work days fall back to the default roster",
+                fallback.getWorkDays().length == 5 && fallback.worksOn("Monday"));
+        check("a blank room falls back to the default",
+                fallback.getConsultationRoom().equals("Room to be allocated"));
     }
 
     private static void testDefensiveCopyOfWorkDays() {
@@ -102,35 +100,26 @@ public class AppointmentSystemTest {
     }
 
     private static void testAppointmentValidation() {
-        GeneralPractitioner gp = makeGp(1001, "Dr Test");
+        check("rejects an invalid clock time",
+                !Appointment.isValidTime("25:00")
+                        && !Appointment.isValidTime("09:70"));
+        check("rejects a badly formatted time",
+                !Appointment.isValidTime("9:00")
+                        && !Appointment.isValidTime("0900")
+                        && !Appointment.isValidTime(null));
+        check("accepts a real clock time", Appointment.isValidTime("08:30"));
+        check("converts a time to minutes since midnight",
+                Appointment.timeToMinutes("14:30") == 870);
 
-        try {
-            new Appointment("Patient", "0412345678", gp, "25:00");
-            check("rejects an invalid clock time", false);
-        } catch (IllegalArgumentException exception) {
-            check("rejects an invalid clock time", true);
-        }
-
-        try {
-            new Appointment("", "0412345678", gp, "09:00");
-            check("rejects a missing patient name", false);
-        } catch (IllegalArgumentException exception) {
-            check("rejects a missing patient name", true);
-        }
-
-        try {
-            new Appointment("Patient", "not-a-number", gp, "09:00");
-            check("rejects a non-numeric phone number", false);
-        } catch (IllegalArgumentException exception) {
-            check("rejects a non-numeric phone number", true);
-        }
-
-        try {
-            new Appointment("Patient", "0412345678", null, "09:00");
-            check("rejects a missing health professional", false);
-        } catch (IllegalArgumentException exception) {
-            check("rejects a missing health professional", true);
-        }
+        check("rejects a missing patient name",
+                !Patient.isValidName("") && !Patient.isValidName(null));
+        check("rejects a non-numeric phone number",
+                !Patient.isValidMobilePhone("not-a-number"));
+        check("rejects a phone number of the wrong length",
+                !Patient.isValidMobilePhone("0412")
+                        && !Patient.isValidMobilePhone("0412345678901234"));
+        check("accepts a valid phone number",
+                Patient.isValidMobilePhone("0412345678"));
     }
 
     private static void testAppointmentOrdering() {
@@ -160,8 +149,12 @@ public class AppointmentSystemTest {
                 "Patient Three", "0434567890", firstGp, "09:15").startsWith("WARNING"));
         check("rejects a time before the clinic opens", manager.addAppointment(
                 "Patient Four", "0445678901", firstGp, "07:30").startsWith("WARNING"));
-        check("turns invalid patient details into a warning", manager.addAppointment(
+        check("turns a missing patient name into a warning", manager.addAppointment(
                 "", "0412345678", firstGp, "09:30").startsWith("WARNING"));
+        check("turns a bad phone number into a warning", manager.addAppointment(
+                "Patient Five", "abc", firstGp, "09:30").startsWith("WARNING"));
+        check("turns a missing professional into a warning", manager.addAppointment(
+                "Patient Six", "0412345678", null, "09:30").startsWith("WARNING"));
         check("only the valid appointments were stored",
                 manager.getAllAppointments().size() == 2);
     }
@@ -228,6 +221,14 @@ public class AppointmentSystemTest {
                 "Patient", "0412345678", gp, "11:30").startsWith("WARNING"));
         check("custom schedule builds the expected number of slots",
                 manager.getValidTimeSlots().length == 4);
+        check("an impossible schedule is rejected",
+                !AppointmentManager.isValidSchedule(16, 8, 30)
+                        && !AppointmentManager.isValidSchedule(8, 16, 0));
+
+        // An impossible schedule falls back to the clinic's standard day.
+        AppointmentManager fallback = new AppointmentManager(16, 8, 30);
+        check("an impossible schedule falls back to 08:00-16:00",
+                fallback.getValidTimeSlots().length == 17);
     }
 
     /** Records the outcome of a single check and prints it. */
